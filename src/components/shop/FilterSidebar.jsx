@@ -72,6 +72,7 @@ export default function FilterSidebar({ filtros, setFiltros, opciones, isOpen, o
 }
 
 function FilterGroup({ titulo, opciones, seleccionados, onToggle }) {
+  if (!opciones || opciones.length === 0) return null;
   return (
     <div className="filter-group">
       <p className="filter-group__title">{titulo}</p>

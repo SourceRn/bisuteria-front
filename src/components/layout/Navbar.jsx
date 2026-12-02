@@ -51,7 +51,7 @@ export default function Navbar() {
             )}
           </Link>
           <Link
-            to={perfil ? "/cuenta/pedidos" : "/cuenta"}
+            to={perfil ? "/cuenta/perfil" : "/cuenta"}
             className="navbar__icon-btn"
             aria-label={perfil ? "Mi cuenta" : "Iniciar sesión"}
           >

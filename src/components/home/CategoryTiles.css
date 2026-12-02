@@ -1,0 +1,26 @@
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  padding: 0 24px;
+  margin-bottom: 36px;
+}
+
+.tiles__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 10px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+  transition: transform 0.15s ease;
+}
+
+.tiles__item:hover { transform: translateY(-2px); }
+
+.tiles__item--lavender { background: var(--color-lavender); color: var(--color-lavender-dark); }
+.tiles__item--gold { background: rgba(184, 147, 90, 0.3); color: #6B4F22; }
+.tiles__item--sage { background: var(--color-sage); color: var(--color-sage-dark); }

@@ -1,7 +1,8 @@
 import "./SortDropdown.css";
 
 const OPCIONES = [
-  { valor: "novedad", label: "Novedades" },
+  { valor: "novedad", label: "Más recientes" },
+  { valor: "vendidos", label: "Más vendidos" },
   { valor: "precio-asc", label: "Precio: menor a mayor" },
   { valor: "precio-desc", label: "Precio: mayor a menor" },
 ];

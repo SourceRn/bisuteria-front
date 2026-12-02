@@ -8,63 +8,72 @@ import PromoBanner from "../components/shop/PromoBanner";
 import { getCatalogo } from "../services/catalogo";
 import "./Shop.css";
 
+const ORDENES = ["novedad", "vendidos", "precio-asc", "precio-desc"];
+
+const COMPARADORES = {
+  novedad: (a, b) => new Date(b.fecha_registro) - new Date(a.fecha_registro),
+  vendidos: (a, b) => b.total_vendido - a.total_vendido,
+  "precio-asc": (a, b) => a.precio - b.precio,
+  "precio-desc": (a, b) => b.precio - a.precio,
+};
+
 export default function Shop() {
   const [products, setProducts] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [errorCarga, setErrorCarga] = useState(null);
-
   const [filtros, setFiltros] = useState({ categoria: [], piedra: [], intencion: [] });
-  const [orden, setOrden] = useState("novedad");
   const [showFilters, setShowFilters] = useState(false);
 
   const [searchParams, setSearchParams] = useSearchParams();
   const busquedaURL = searchParams.get("buscar") || "";
+  const soloPromos = searchParams.get("promo") === "1";
+  const ordenURL = searchParams.get("orden");
+  const orden = ORDENES.includes(ordenURL) ? ordenURL : "novedad";
+
+  function cambiarParam(clave, valor) {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (valor) next.set(clave, valor);
+        else next.delete(clave);
+        return next;
+      },
+      { replace: true }
+    );
+  }
 
   useEffect(() => {
     getCatalogo()
-      .then((data) => {
-        const normalizados = data.map((p) => ({ ...p, precio: p.precio_venta }));
-        setProducts(normalizados);
-      })
+      .then(setProducts)
       .catch((err) => setErrorCarga(err.message))
       .finally(() => setCargando(false));
   }, []);
 
-  function quitarBusqueda() {
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      next.delete("buscar");
-      return next;
-    });
-  }
-
-  const opciones = useMemo(() => ({
-    categorias: [...new Set(products.map((p) => p.categoria).filter(Boolean))],
-    piedras: [...new Set(products.map((p) => p.piedra).filter(Boolean))],
-    intenciones: [...new Set(products.map((p) => p.intencion).filter(Boolean))],
-  }), [products]);
+  const opciones = useMemo(
+    () => ({
+      categorias: [...new Set(products.map((p) => p.categoria).filter(Boolean))],
+      piedras: [],
+      intenciones: [],
+    }),
+    [products]
+  );
 
   const productosFiltrados = useMemo(() => {
     const termino = busquedaURL.trim().toLowerCase();
 
-    let resultado = products.filter((p) => {
+    const lista = products.filter((p) => {
       const pasaCategoria = filtros.categoria.length === 0 || filtros.categoria.includes(p.categoria);
-      const pasaPiedra = filtros.piedra.length === 0 || filtros.piedra.includes(p.piedra);
-      const pasaIntencion = filtros.intencion.length === 0 || filtros.intencion.includes(p.intencion);
+      const pasaPromo = !soloPromos || p.precio_promocional != null;
       const pasaBusqueda =
         !termino ||
         p.nombre.toLowerCase().includes(termino) ||
-        (p.piedra || "").toLowerCase().includes(termino) ||
         (p.categoria || "").toLowerCase().includes(termino) ||
-        (p.intencion || "").toLowerCase().includes(termino);
-      return pasaCategoria && pasaPiedra && pasaIntencion && pasaBusqueda;
+        (p.descripcion || "").toLowerCase().includes(termino);
+      return pasaCategoria && pasaPromo && pasaBusqueda;
     });
 
-    if (orden === "precio-asc") resultado = [...resultado].sort((a, b) => a.precio - b.precio);
-    if (orden === "precio-desc") resultado = [...resultado].sort((a, b) => b.precio - a.precio);
-
-    return resultado;
-  }, [products, filtros, orden, busquedaURL]);
+    return [...lista].sort(COMPARADORES[orden]);
+  }, [products, filtros, orden, busquedaURL, soloPromos]);
 
   return (
     <section className="shop container">
@@ -73,17 +82,25 @@ export default function Shop() {
         {productosFiltrados.length} de {products.length} piezas
       </p>
 
-      <PromoBanner
-        texto="Envío gratis en compras mayores a $500"
-        imagen="/images/banners/promo-tienda.jpg"
-      />
+      <PromoBanner texto="Envío incluido en todos tus pedidos" imagen="/images/banners/promo-tienda.jpg" />
 
       {busquedaURL && (
         <div className="shop__search-chip">
           <span>
             Resultados para: <strong>"{busquedaURL}"</strong>
           </span>
-          <button onClick={quitarBusqueda} aria-label="Quitar búsqueda">
+          <button onClick={() => cambiarParam("buscar", null)} aria-label="Quitar búsqueda">
+            <IconX size={14} stroke={2} />
+          </button>
+        </div>
+      )}
+
+      {soloPromos && (
+        <div className="shop__search-chip">
+          <span>
+            Mostrando: <strong>Promociones</strong>
+          </span>
+          <button onClick={() => cambiarParam("promo", null)} aria-label="Quitar filtro de promociones">
             <IconX size={14} stroke={2} />
           </button>
         </div>
@@ -109,7 +126,7 @@ export default function Shop() {
                 <IconAdjustmentsHorizontal size={16} stroke={1.6} />
                 Filtrar
               </button>
-              <SortDropdown orden={orden} setOrden={setOrden} />
+              <SortDropdown orden={orden} setOrden={(v) => cambiarParam("orden", v === "novedad" ? null : v)} />
             </div>
 
             {productosFiltrados.length === 0 ? (

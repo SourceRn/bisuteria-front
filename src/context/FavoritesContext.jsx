@@ -20,7 +20,7 @@ export function FavoritesProvider({ children }) {
   useEffect(() => {
     getCatalogo()
       .then((data) => setCatalogoIds(new Set(data.map((p) => p.id))))
-      .catch(() => setCatalogoIds(new Set()));
+      .catch(() => {}); // si falla la carga, no se limpia nada
   }, []);
 
   useEffect(() => {

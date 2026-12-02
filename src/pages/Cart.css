@@ -139,3 +139,30 @@
   font-size: 12px;
   margin-bottom: 20px;
 }
+
+.cart__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+}
+
+.cart__header .cart__title { margin-bottom: 0; }
+
+.cart__clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  font-size: 13px;
+  color: var(--color-text-soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cart-item__price-box { text-align: right; white-space: nowrap; }
+.cart-item__old { font-size: 11px; color: var(--color-text-soft); text-decoration: line-through; }
+.cart-item__qty button:disabled { opacity: 0.35; cursor: not-allowed; }

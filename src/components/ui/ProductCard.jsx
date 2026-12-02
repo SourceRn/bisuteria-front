@@ -3,10 +3,9 @@ import { IconPlus, IconCheck, IconFlower, IconLeaf, IconSparkles, IconHeartFille
 import { useCart } from "../../context/CartContext";
 import { useFavorites } from "../../context/FavoritesContext";
 import { useState } from "react";
+import { moneda } from "../../utils/formato";
 import "./ProductCard.css";
 
-// Cada "colorTema" mapea a un icono y clase de color — asocia visualmente
-// tipo de piedra con color, igual que en el catálogo real.
 const ICONOS = {
   lavender: IconFlower,
   sage: IconLeaf,
@@ -26,6 +25,9 @@ export default function ProductCard({ product }) {
   const Icono = ICONOS[tema] || IconSparkles;
   const mostrarFoto = imagen && !imgError;
 
+  const enPromo = product.precio_lista != null && product.precio < product.precio_lista;
+  const descuentoPct = enPromo ? Math.round((1 - product.precio / product.precio_lista) * 100) : 0;
+
   function handleAgregar(e) {
     e.preventDefault();
     agregarProducto(product, 1);
@@ -34,7 +36,7 @@ export default function ProductCard({ product }) {
   }
 
   function handleFavorito(e) {
-    e.preventDefault(); // evita navegar al detalle al hacer click
+    e.preventDefault();
     toggleFavorito(product.id);
   }
 
@@ -47,7 +49,12 @@ export default function ProductCard({ product }) {
       >
         {favorito ? <IconHeartFilled size={16} /> : <IconHeart size={16} stroke={1.6} />}
       </button>
-      {product.nuevo && <span className="product-card__badge">Nuevo</span>}
+
+      {enPromo ? (
+        <span className="product-card__badge product-card__badge--promo">−{descuentoPct}%</span>
+      ) : (
+        product.nuevo && <span className="product-card__badge">Nuevo</span>
+      )}
 
       <div className={`product-card__image ${mostrarFoto ? "" : `product-card__image--${tema}`}`}>
         {mostrarFoto ? (
@@ -68,7 +75,10 @@ export default function ProductCard({ product }) {
         <p className="product-card__stone">{product.piedra || product.categoria}</p>
 
         <div className="product-card__footer">
-          <p className="product-card__price">${product.precio}</p>
+          <div className="product-card__prices">
+            <p className="product-card__price">{moneda(product.precio)}</p>
+            {enPromo && <p className="product-card__old-price">{moneda(product.precio_lista)}</p>}
+          </div>
           <button
             className={`product-card__add product-card__add--${tema} ${agregado ? "is-added" : ""}`}
             onClick={handleAgregar}

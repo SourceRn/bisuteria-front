@@ -63,3 +63,20 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+.cuenta__sub {
+  font-size: 13px;
+  color: var(--color-text-soft);
+  text-align: center;
+  margin: -8px 0 18px;
+  line-height: 1.5;
+}
+
+.cuenta__ok {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-sage-dark);
+  background: rgba(156, 174, 147, 0.25);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}

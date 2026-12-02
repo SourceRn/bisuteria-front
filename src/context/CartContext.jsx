@@ -28,30 +28,21 @@ function mergeItems(a, b) {
 export function CartProvider({ children }) {
   const { session, perfil, cargando: cargandoAuth } = useClienteAuth();
   const [items, setItems] = useState([]);
-  const [catalogoActual, setCatalogoActual] = useState(null); // null = aun no cargado
-  const [listo, setListo] = useState(false); // evita persistir antes de haber cargado el estado inicial
+  const [catalogoActual, setCatalogoActual] = useState(null); // null = aun no cargado (o fallo la carga)
+  const [listo, setListo] = useState(false);
   const scopeRef = useRef({ tipo: "guest" });
 
-  // Carga el catalogo real, para poder sincronizar el carrito contra el
+  // Si la carga falla NO se toca el carrito: un catalogo "vacio" por un error de red lo borraria todo.
   useEffect(() => {
     getCatalogo()
-      .then((data) => {
-        // CAMBIO 1: ahora tambien se normalizan imagen y piedra
-        const normalizado = data.map((p) => ({
-          ...p,
-          precio: p.precio_venta,
-          imagen: p.imagen_url,
-          piedra: p.categoria,
-        }));
-        setCatalogoActual(normalizado);
-      })
-      .catch(() => setCatalogoActual([]));
+      .then(setCatalogoActual)
+      .catch(() => {});
   }, []);
 
   // Carga inicial y fusion al iniciar/cerrar sesion
   useEffect(() => {
     if (cargandoAuth) return;
-    if (session && !perfil) return; // sesion detectada pero el perfil aun no resuelve, esperamos
+    if (session && !perfil) return;
 
     if (session && perfil) {
       const cuentaGuardada = deserializeItems(loadAccount(CART_NAME, perfil.id, []));
@@ -84,8 +75,8 @@ export function CartProvider({ children }) {
     }
   }, [items, listo]);
 
-  // Sincroniza el carrito contra el catalogo real: quita productos eliminados,
-  // y actualiza precio/stock/imagen si cambiaron desde que se agregaron al carrito.
+  // Sincroniza el carrito con el catalogo real: quita lo que ya no existe, actualiza precio,
+  // promocion, imagen y stock, y recorta la cantidad si el stock bajo.
   useEffect(() => {
     if (!catalogoActual || !listo) return;
 
@@ -93,20 +84,22 @@ export function CartProvider({ children }) {
       let cambio = false;
       const actualizados = prev
         .map((item) => {
-          const productoReal = catalogoActual.find((p) => p.id === item.product.id);
-          if (!productoReal) {
+          const real = catalogoActual.find((p) => p.id === item.product.id);
+          if (!real) {
             cambio = true;
-            return null; // ya no existe, se elimina
+            return null;
           }
-          // CAMBIO 2: tambien se compara imagen y piedra
-          if (
-            productoReal.precio !== item.product.precio ||
-            productoReal.stock_actual !== item.product.stock_actual ||
-            productoReal.imagen !== item.product.imagen ||
-            productoReal.piedra !== item.product.piedra
-          ) {
+          const cantidad = Math.min(item.cantidad, real.stock_actual);
+          const distinto =
+            real.precio !== item.product.precio ||
+            real.precio_lista !== item.product.precio_lista ||
+            real.stock_actual !== item.product.stock_actual ||
+            real.imagen !== item.product.imagen ||
+            real.nombre !== item.product.nombre ||
+            cantidad !== item.cantidad;
+          if (distinto) {
             cambio = true;
-            return { ...item, product: productoReal };
+            return { product: real, cantidad };
           }
           return item;
         })
@@ -119,14 +112,13 @@ export function CartProvider({ children }) {
   function agregarProducto(product, cantidad = 1) {
     setItems((prev) => {
       const existe = prev.find((i) => i.product.id === product.id);
+      const maxDisponible = product.stock_actual ?? Infinity;
+
       if (existe) {
-        return prev.map((i) =>
-          i.product.id === product.id
-            ? { ...i, cantidad: i.cantidad + cantidad }
-            : i
-        );
+        const nuevaCantidad = Math.min(existe.cantidad + cantidad, maxDisponible);
+        return prev.map((i) => (i.product.id === product.id ? { ...i, cantidad: nuevaCantidad } : i));
       }
-      return [...prev, { product, cantidad }];
+      return [...prev, { product, cantidad: Math.min(cantidad, maxDisponible) }];
     });
   }
 
@@ -140,9 +132,11 @@ export function CartProvider({ children }) {
       return;
     }
     setItems((prev) =>
-      prev.map((i) =>
-        i.product.id === productId ? { ...i, cantidad } : i
-      )
+      prev.map((i) => {
+        if (i.product.id !== productId) return i;
+        const maxDisponible = i.product.stock_actual ?? Infinity;
+        return { ...i, cantidad: Math.min(cantidad, maxDisponible) };
+      })
     );
   }
 
@@ -150,15 +144,8 @@ export function CartProvider({ children }) {
     setItems([]);
   }
 
-  const totalItems = useMemo(
-    () => items.reduce((acc, i) => acc + i.cantidad, 0),
-    [items]
-  );
-
-  const subtotal = useMemo(
-    () => items.reduce((acc, i) => acc + i.product.precio * i.cantidad, 0),
-    [items]
-  );
+  const totalItems = useMemo(() => items.reduce((acc, i) => acc + i.cantidad, 0), [items]);
+  const subtotal = useMemo(() => items.reduce((acc, i) => acc + i.product.precio * i.cantidad, 0), [items]);
 
   const value = {
     items,

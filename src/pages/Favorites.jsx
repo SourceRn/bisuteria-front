@@ -13,10 +13,7 @@ export default function Favorites() {
 
   useEffect(() => {
     getCatalogo()
-      .then((data) => {
-        const normalizados = data.map((p) => ({ ...p, precio: p.precio_venta }));
-        setProducts(normalizados);
-      })
+      .then(setProducts)
       .finally(() => setCargando(false));
   }, []);
 
